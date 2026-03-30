@@ -1,30 +1,16 @@
-# 1. Build stage
+# Builder
 FROM node:20-alpine AS builder
-
 WORKDIR /app
-
-# package.json, package-lock.json copy
 COPY package*.json ./
-
-# dependencies install
-RUN npm install
-
-# app copy
+RUN npm ci
 COPY . .
-
-# build app
 RUN npm run build
 
-# 2. Production stage
-FROM node:20-alpine
-
+# Production image
+FROM node:20-alpine AS runner
 WORKDIR /app
-
 COPY --from=builder /app/package*.json ./
-COPY --from=builder /app/.next ./.next
+COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/public ./public
-COPY --from=builder /app/node_modules ./node_modules
-
 EXPOSE 3000
-
-CMD ["npm", "start"]
+CMD ["node", "server.js"]
